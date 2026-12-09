@@ -1,5 +1,5 @@
 import express from 'express';
-import { Auth } from "./auth/auth.ts";
+import { Token } from "./auth/token.ts";
 import { AuthService } from "./auth/service/auth.ts";
 import { TokenService } from "./auth/service/token.ts";
 import { QuoteService } from "./service/quote.ts";
@@ -18,9 +18,9 @@ import type { Request, Response, NextFunction } from "express";
 export async function build(db:any, resend:any){
 	const app = express();
 
-	const auth = new Auth();
+	const token = new Token();
 	const authService = new AuthService(db);
-	const tokenService = new TokenService(db, auth);
+	const tokenService = new TokenService(db, token);
 	const quoteService = new QuoteService(db);
 	const customerService = new CustomerService(db);
 	const emailService = new EmailService(resend)
@@ -33,16 +33,16 @@ export async function build(db:any, resend:any){
 	    credentials: true
 	}));
 
-	app.use('/api', AuthRoutes(auth, authService, tokenService));
+	app.use('/api', AuthRoutes(authService, token, tokenService));
 	app.use('/api', CustomerRoutes(customerService, quoteService));
-	app.use('/api', QuoteRoutes(quoteService, customerService, auth, tokenService));
-	app.use('/api', EmailRoutes(emailService, tokenService, quoteService, authService, auth));
+	app.use('/api', QuoteRoutes(quoteService, customerService, token, tokenService));
+	app.use('/api', EmailRoutes(emailService, tokenService, quoteService, authService, token));
 
 
-	app.use((req:Request, res:Response) => {
+	app.use((_req:Request, res:Response) => {
 		res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 	})
-	app.use((err:Error | any, req:Request, res:Response, next:NextFunction) => {
+	app.use((err:Error | any, _req:Request, res:Response, _next:NextFunction) => {
 		let status = 500;
 		if(err instanceof AppError){
 			return res.status(err.statusCode).json({ error: err.message })

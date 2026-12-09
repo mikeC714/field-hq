@@ -10,6 +10,7 @@ export function Table({ quotes, loading, error }:PROPS){
 	const headerL = [ "ID", "CUSTOMER", "JOB" ];
 	const headerR = [ "STATUS", "PRICE", "DATE" ];
 
+
 	return(
 		<div className="table">
 			<header className="tableHeaders">

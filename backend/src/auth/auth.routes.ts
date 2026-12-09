@@ -1,17 +1,16 @@
 import express from 'express';
-import { AuthController } from "./auth.controllers.ts";
-import { Auth } from "./auth.ts";
-import { AuthService } from "./service/auth.ts";
-import { TokenService } from "./service/token.ts";
+import cors from "cors";
 import { authLimiter } from '../middleware/ratelimiter.ts';
 import { verifyToken } from "./auth.middleware.ts";
-import cors from "cors";
+import { AuthController } from "./auth.controllers.ts";
+import type { AUTH_SERVICE} from "../types/auth/authService.d.ts";
+import type { TOKEN } from "../types/auth/token.d.ts";
+import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";
 
 
-
-export function AuthRoutes(auth:Auth, authService:AuthService, tokenService:TokenService){
+export function AuthRoutes(authService:AUTH_SERVICE, token:TOKEN, tokenService:TOKEN_SERVICE){
 	const authRouter = express.Router();
-	const controller = new AuthController(auth, authService, tokenService);
+	const controller = new AuthController(token, authService, tokenService);
 
 	authRouter.get('/auth/reset-password', cors({ origin: process.env.FRONTEND_URL, credentials:false }), controller.passwordReset);
 	authRouter.patch('/auth/reset-password',  cors({ origin: process.env.FRONTEND_URL, credentials:false }), controller.passwordResetAccept)

@@ -1,35 +1,27 @@
 import { catchAsync, crypt } from "../lib/lib.ts";
-import { CustomerService } from "../service/customer.ts";
-import { QuoteService } from "../service/quote.ts";
-import { TokenService } from "../auth/service/token.ts";
-import { Auth } from "../auth/auth.ts";
 import { AppError, AuthError } from "../error/error.ts";
-import { Redis } from "ioredis";
 import type { Request, Response } from "express";
 import type { CUSTOMER } from "../types/customer.d.ts";
+import type { QUOTE_CONFIG } from "../types/quote/controller.d.ts";
 
-
+interface CACHED{
+	customerData:object;
+	total:number;
+	totalPages:number;
+};
 
 export class QuoteController{
-	private customerService:CustomerService;
-	private quoteService:QuoteService;
-	private tokenService:TokenService;
-	private auth:Auth;
-	private cache:typeof Redis | any;
+	private config:QUOTE_CONFIG
 
-	constructor(customerService:CustomerService, quoteService:QuoteService, tokenService:TokenService, auth:Auth, cache:typeof Redis){
-		this.customerService = customerService;
-		this.quoteService = quoteService;
-		this.tokenService = tokenService;
-		this.auth = auth;
-		this.cache = cache;
+	constructor(config:QUOTE_CONFIG){
+		this.config = config;
 	};
 
 	getQuoteInfo = catchAsync(async(req:Request | any, res:Response) => {
 		const userId = req.user;
 		const quoteId = req.params.id;
 	
-		const quoteInfo = await this.quoteService.getQuoteById(quoteId, userId);
+		const quoteInfo = await this.config.quoteService.getQuoteById(quoteId, userId);
 
 		return res.status(200).json({ quoteInfo });
 	});
@@ -43,29 +35,29 @@ export class QuoteController{
 		const offset = (page - 1) * limit;
 
 		// check cache
-		let cached = await this.cache.get(`${userId}`);
+		let cached = await this.config.redis.get(`${userId}`);
 
 		//if there is cache data return that immediately
 		if(cached && cached !== null){
-			cached = JSON.parse(cached);
+			const parsed:CACHED = JSON.parse(cached);
 
 			return res.status(200).json({
 				success: true,
-				customer: cached.customerData,
+				customer: parsed.customerData,
 				paginated:{
-					total: cached.total,
+					total: parsed.total,
 					page,
 					limit,
-					totalPages: cached.totalPages,
-					nextPage: page < Math.ceil(cached.total / limit),
+					totalPages: parsed.totalPages,
+					nextPage: page < Math.ceil(parsed.total / limit),
 					prevPage: page > 1 
 				}
 			});
 		};
 
 		const [customerIds, customers] = await Promise.all([
-			this.customerService.getAllCustomerIds(userId), 
-			this.customerService.getAllCustomerInfo(userId)
+			this.config.customerService.getAllCustomerIds(userId), 
+			this.config.customerService.getAllCustomerInfo(userId)
 		]);
 
 		//no customers just return
@@ -87,7 +79,7 @@ export class QuoteController{
 			};
 		};
 
-		const { quote, total } = await this.quoteService.getQuotes(customerIds, userId, filter, limit, offset);
+		const { quote, total } = await this.config.quoteService.getQuotes(customerIds, userId, filter, limit, offset);
 
 		// HANDLE THIS LOGIC STRICTLY WITHIN PSQL
 		const customerData = customers.map((cus:any) => {
@@ -96,7 +88,7 @@ export class QuoteController{
 				quote: quote.filter((qt:any) => qt.customer_id === cus.id).map((qts:any) => {
 					return{
 						...qts,
-						job: data.filter((job:any) => job.quote_id === qts.id)
+						job: qts.filter((job:any) => job.quote_id === qts.id)
 					}
 				})
 			};
@@ -104,7 +96,7 @@ export class QuoteController{
 
 		const totalPages = Math.ceil(total / limit);      
 		// set cache value
-		await this.cache.set(`${userId}`, JSON.stringify({customerData, total, totalPages}), 'EX', 10_000);
+		await this.config.redis.set(`${userId}`, JSON.stringify({customerData, total, totalPages}), 'EX', 10_000);
 
 		// this return is strictly assuming that the cache is null since the check statement has not been executed 
 		return res.status(200).json({
@@ -128,10 +120,10 @@ export class QuoteController{
 		for(const [_, val] of Object.entries(customer as CUSTOMER)){
 			if(val.length === 0) throw new AppError("Missing Customer Input. Please fill all input fields.", 400);
 		};
-		const { quote , customerId } = await this.quoteService.createQuote({ ...req.body, userId });
+		const { quote , customerId } = await this.config.quoteService.createQuote({ ...req.body, userId });
 
-		const emailToken = this.auth.signEmail({ userId, quoteId:quote.id, customerId }, "1d");
-		await this.tokenService.storeQuoteToken(quote.id , emailToken);
+		const emailToken = this.config.token.signEmail({ userId, quoteId:quote.id, customerId }, "1d");
+		await this.config.tokenService.storeQuoteToken(quote.id , emailToken);
 
 		return res.status(201).json({
 			success: true,
@@ -143,7 +135,7 @@ export class QuoteController{
 		const userId = req.user;
 		const { quoteId } = req.body;
 
-		await this.quoteService.deleteQuote(quoteId, userId);
+		await this.config.quoteService.deleteQuote(quoteId, userId);
 
 		return res.sendStatus(200);
 	});
@@ -153,8 +145,8 @@ export class QuoteController{
 		if(!user) throw new AuthError("User not found.", 404);
 
 		const [ quotes, monthlyTotal ] = await Promise.all([
-			this.quoteService.getQuoteCountByStatus(user, ["completed", "approved", "unpaid"]),
-			this.quoteService.getMonthlyTotal(user)
+			this.config.quoteService.getQuoteCountByStatus(user, ["completed", "approved", "unpaid"]),
+			this.config.quoteService.getMonthlyTotal(user)
 		]);
 
 		const [ completed, approved, unpaid ] = quotes; 
@@ -165,7 +157,8 @@ export class QuoteController{
 				approved,
 				unpaid
 			},
-			monthlyTotal });
+			monthlyTotal 
+		});
 	});
 
 
@@ -175,10 +168,10 @@ export class QuoteController{
 
 		const decrypted = crypt.decrypt(token);
 
-		const valid:any = this.auth.verifyEmail(decrypted);
+		const valid:any = this.config.token.verifyEmail(decrypted);
 		if(valid.payload.purpose !== "quote_acceptance") return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
-		const quote = await this.quoteService.getQuoteById(valid.payload.quoteId)
+		const quote = await this.config.quoteService.getQuoteById(valid.payload.quoteId)
 		if(!quote || quote.length === 0) return res.status(400).json({ error:"Failed to find valid quote." });
 
 		return res.sendStatus(200);
@@ -189,15 +182,15 @@ export class QuoteController{
 		if(!token) return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
 		const decrypted = crypt.decrypt(token);
-		const valid:any = this.auth.verifyEmail(decrypted);
+		const valid:any = this.config.token.verifyEmail(decrypted);
 		if(valid.payload.purpose !== "quote_acceptance") return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
 
-		const quote = await this.quoteService.getQuoteById(valid.payload.quoteId)
+		const quote = await this.config.quoteService.getQuoteById(valid.payload.quoteId)
 		if(!quote || quote.length === 0) return res.status(400).json({ error:"Failed to find valid quote." });
 		if(quote.status === "APPROVED") return res.status(200);
 
-		await this.quoteService.changeQuoteStatus(valid.payload.quoteId, "APPROVED");
+		await this.config.quoteService.changeQuoteStatus(valid.payload.quoteId, "APPROVED");
 		return res.sendStatus(200);
 	});
 }

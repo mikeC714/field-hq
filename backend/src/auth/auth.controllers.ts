@@ -1,18 +1,19 @@
-import { Auth } from "./auth.ts";
-import { AuthService } from "../auth/service/auth.ts";
-import { TokenService } from "../auth/service/token.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import { validateEmail, catchAsync, crypt } from "../lib/lib.ts";
 import bcrypt from "bcrypt";
+import type { TOKEN } from "../types/auth/token.d.ts";
+import type { AUTH_SERVICE } from "../types/auth/authService.d.ts";
+import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";
+import type { AUTH_CONTROLLER } from "../types/auth/authController.d.ts";
 import type { Request, Response } from "express";
 
-export class AuthController {
-	private authService:AuthService;
-	private tokenService:TokenService;
-	private auth:Auth;
+export class AuthController implements AUTH_CONTROLLER{
+	private token:TOKEN;
+	private authService:AUTH_SERVICE;
+	private tokenService:TOKEN_SERVICE;
 
-	constructor(auth:Auth, authService:AuthService, tokenService:TokenService){
-		this.auth = auth;
+	constructor(token:TOKEN, authService:AUTH_SERVICE, tokenService:TOKEN_SERVICE){
+		this.token = token;
 		this.authService = authService;
 		this.tokenService = tokenService;
 	}
@@ -67,7 +68,7 @@ export class AuthController {
 		res.clearCookie("access_token");
 		res.clearCookie("refresh_token");
 
-		return res.status(200).json({ success: true });
+		return res.status(200);
 	});
 
 	deleteUser = catchAsync(async(req:Request,res:Response) => {
@@ -79,7 +80,7 @@ export class AuthController {
 		res.clearCookie("access_token");
 		res.clearCookie("refresh_token");
 
-		return res.status(200).json({ success: true });
+		return res.status(200);
 	});
 
 	 passwordReset = catchAsync(async(req:Request, res:Response) => {
@@ -87,13 +88,13 @@ export class AuthController {
 		if(!token) return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
 		const decrypted = crypt.decrypt(token as string);
-		const valid:any = this.auth.verifyEmail(decrypted);
+		const valid:any = this.token.verifyEmail(decrypted);
 		if(valid.payload.purpose !== "password_reset") return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
 		const user = await this.authService.getUserById(valid.payload.id);
 		if(!user) return res.status(401).json({ error:"Unauthorized user" });
 
-		return res.status(200).json({ success:true });
+		return res.status(200);
 	}); 
 
 	passwordResetAccept = catchAsync(async(req:Request, res:Response) => {
@@ -102,7 +103,7 @@ export class AuthController {
 		if(!token) return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
 		const decrypted = crypt.decrypt(token);
-		const valid:any = this.auth.verifyEmail(decrypted);
+		const valid:any = this.token.verifyEmail(decrypted);
 		
 		await this.authService.updatePassword(valid.payload.id, newPass);	
 

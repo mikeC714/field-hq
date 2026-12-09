@@ -1,22 +1,24 @@
 import { crypt } from "../../lib/lib.ts";
 import { AppError, AuthError } from "../../error/error.ts";
-import { Auth } from "../auth.ts";
 import type { Response } from "express";
+import type { Pool } from "pg";
+import type { TOKEN } from "../../types/auth/token.d.ts";
+import type { TOKEN_SERVICE } from "../../types/auth/tokenService.d.ts";
 
-export class TokenService{
-	db:any;
-	private auth:Auth;
+export class TokenService implements TOKEN_SERVICE{
+	private db:Pool;
+	private token:TOKEN;
 
-	constructor(db:any, auth:Auth){ 
+	constructor(db:Pool, token:TOKEN){ 
 		this.db = db
-		this.auth = auth;
+		this.token = token;
 	};
 
 	genCookies = async(res:Response, userId:string):Promise<void> => {
 		if(!userId) throw new AppError("Failed to provide userId"); 
 		try{
-			const token = this.auth.sign({ id:userId });	
-			const rToken = this.auth.signRefresh({ id:userId });	
+			const token = this.token.signAccess({ id:userId });	
+			const rToken = this.token.signRefresh({ id:userId });	
 			const safeRToken = crypt.encrypt(rToken);
 
 			await this.storeRefreshToken(userId, safeRToken);
@@ -85,10 +87,10 @@ export class TokenService{
 		try{
 			const decryptedRefresh = crypt.decrypt(token);
 
-			const verified = this.auth.verifyRefresh(decryptedRefresh);
+			const verified = this.token.verifyRefresh(decryptedRefresh);
 			if(!verified) throw new AuthError("Failed to provide valid token.");	
 
-			const { id } = this.auth.decode(decryptedRefresh) as { id:string, iat:number, exp:number };
+			const { id } = this.token.decode(decryptedRefresh) as { id:string, iat:number, exp:number };
 
 			return id;
 		}catch(e:Error | any){
@@ -96,7 +98,7 @@ export class TokenService{
 		};
 	};
 
-	storeQuoteToken = async(quoteId:string, token:string) => {
+	storeQuoteToken = async(quoteId:string, token:string):Promise<{ expiry:string, token:string }> => {
 		if(!quoteId) throw new AppError("Failed to provide quote id.", 400);
 		if(!token) throw new AppError("Failed to provide valid token.", 400);
 		try{
@@ -117,7 +119,7 @@ export class TokenService{
 		}
 	};
 
-	getQuoteToken = async(id:string, quoteId:string) => {
+	getQuoteToken = async(id:string, quoteId:string):Promise<string> => {
 		if(!id) throw new AppError("User not found.", 404);
 		if(!quoteId) throw new AppError("Quote not found.", 404);
 		try{
