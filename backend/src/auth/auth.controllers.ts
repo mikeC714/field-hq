@@ -7,7 +7,7 @@ import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";
 import type { AUTH_CONTROLLER } from "../types/auth/authController.d.ts";
 import type { Request, Response } from "express";
 
-export class AuthController implements AUTH_CONTROLLER{
+export class AuthController{
 	private token:TOKEN;
 	private authService:AUTH_SERVICE;
 	private tokenService:TOKEN_SERVICE;

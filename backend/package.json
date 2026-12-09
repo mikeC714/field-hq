@@ -10,7 +10,7 @@
   "scripts": {
     "test": "node --env-file=.env --test",
     "start": "node server.js",
-    "dev": "node --watch --env-file=.env server.js"
+    "dev": "node --watch --env-file=.env src/server.ts"
   },
   "dependencies": {
     "async-mutex": "^0.5.0",
@@ -21,7 +21,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.2.0",
-    "ioredis": "^5.11.0",
+    "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
     "pdfkit": "^0.19.0",
     "pg": "^8.20.0",

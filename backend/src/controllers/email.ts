@@ -1,15 +1,14 @@
 import { AppError, AuthError } from "../error/error.ts";
 import { catchAsync, crypt } from "../lib/lib.ts";
 import type { Request, Response } from "express";
-import type { VALIDATED_REQUEST } from "../types/param.d.ts";
-import type { CONTROLLER_CONFIG } from "../types/controller.d.ts";
+import type { EMAIL_CONFIG } from "../types/email/controller.d.ts";
 
 
 
 export class EmailController{
-	private config:CONTROLLER_CONFIG;
+	private config:EMAIL_CONFIG;
 
-	constructor(config:CONTROLLER_CONFIG){
+	constructor(config:EMAIL_CONFIG){
 		this.config = config;
 	};
 

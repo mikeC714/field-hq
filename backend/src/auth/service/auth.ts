@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import { AppError, AuthError } from "../../error/error.ts";
 import type { Pool } from "pg";
-import type { USER, USER_QUERY } from "../../types/user.d.ts";
+import type { USER, USER_QUERY } from "../../types/auth/user.d.ts";
 import type { AUTH_SERVICE } from "../../types/auth/authService.d.ts";
 
 export class AuthService implements AUTH_SERVICE{

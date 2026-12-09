@@ -1,7 +1,7 @@
 import { catchAsync, crypt } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import type { Request, Response } from "express";
-import type { CUSTOMER } from "../types/customer.d.ts";
+import type { CUSTOMER } from "../types/customer/customer.d.ts";
 import type { QUOTE_CONFIG } from "../types/quote/controller.d.ts";
 
 interface CACHED{

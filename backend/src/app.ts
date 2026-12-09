@@ -7,8 +7,11 @@ import { CustomerService } from "./service/customer.ts";
 import { EmailService } from "./service/email.ts";
 import { AuthRoutes } from "./auth/auth.routes.ts";
 import { QuoteRoutes } from "./routes/quote.ts";
-import { CustomerRoutes } from "./routes/customer.ts";
 import { EmailRoutes } from "./routes/email.ts";
+import { AuthMiddleware } from "./auth/auth.middleware.ts";
+import { limiters } from "./middleware/ratelimiter.ts";
+import { monitorQuotes } from "./middleware/quote.ts";
+import { redis } from "./config/redis.ts";
 import { AppError, AuthError } from "./error/error.ts";
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -24,6 +27,13 @@ export async function build(db:any, resend:any){
 	const quoteService = new QuoteService(db);
 	const customerService = new CustomerService(db);
 	const emailService = new EmailService(resend)
+	const authMiddleware = new AuthMiddleware({ token, tokenService, redis });
+
+	const middleware = {
+		auth:authMiddleware,
+		limiters,
+		monitorQuotes
+	};
 
 	app.use(express.json());
 	app.use(cookieParser());
@@ -33,10 +43,9 @@ export async function build(db:any, resend:any){
 	    credentials: true
 	}));
 
-	app.use('/api', AuthRoutes(authService, token, tokenService));
-	app.use('/api', CustomerRoutes(customerService, quoteService));
-	app.use('/api', QuoteRoutes(quoteService, customerService, token, tokenService));
-	app.use('/api', EmailRoutes(emailService, tokenService, quoteService, authService, token));
+	app.use('/api', AuthRoutes(authService, token, tokenService, middleware));
+	app.use('/api', QuoteRoutes(quoteService, customerService, token, tokenService, middleware));
+	app.use('/api', EmailRoutes(emailService, token, tokenService, quoteService, authService,  middleware));
 
 
 	app.use((_req:Request, res:Response) => {

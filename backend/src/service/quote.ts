@@ -1,6 +1,7 @@
 import { date } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import type { NEW_QUOTE } from "../types/quote.d.ts";
+import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
 
 export class QuoteService{
 	db:any;

@@ -17,14 +17,15 @@
     "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-
     "allowImportingTsExtensions":true,
-
     "strict": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "include":["src", "src/types/global.d.ts"]
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true
   }
 }

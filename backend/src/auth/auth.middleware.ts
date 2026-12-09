@@ -1,15 +1,12 @@
 import { Mutex } from "async-mutex";
-import Auth from "../auth/auth.ts";
-import { db } from "../config/postgresql.ts";
-import { TokenService } from "../auth/service/token.ts";
-import { cache } from "../config/redis.ts";
 import { crypt } from "../lib/lib.ts";
 import { AuthError } from "../error/error.ts";
 import type { Request, Response, NextFunction } from "express";
+import type { Redis } from "ioredis";
+import type { TOKEN } from "../types/auth/token.d.ts";
+import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";
 
-const tokenService = new TokenService(db);
 
-const mutex = new Mutex();
 
 /**
     @AuthMiddleware
@@ -36,94 +33,82 @@ const mutex = new Mutex();
     * sets winner condition with expiration of 5s
 */
 
+interface CONFIG{
+	token:TOKEN;
+	tokenService:TOKEN_SERVICE;
+	redis:Redis;
+};
 
-export async function verifyToken (req:Request | any, res:Response, next:NextFunction){
-	const accessToken = req.cookies.access_token;
-	const refreshToken = req.cookies.refresh_token;
+export class AuthMiddleware{
+	private config:CONFIG;
+	private mutex = new Mutex();
 
-	try{
-		if(!accessToken && !refreshToken) throw new AuthError("Unauthorized user. Failed to provide valid token.", 401);	
-		if(!accessToken && refreshToken) return await handleRefresh(req, res, next, refreshToken);
-		
-		const decode:any = Auth.verify(accessToken);
+	constructor(config:CONFIG){
+		this.config = config;
+	}
 
-		req.user = decode.payload;
-		next();
-  }catch(err:Error | any){
-		if(err.name === "TokenExpiredError" && refreshToken) return await handleRefresh(req, res, next, refreshToken);
-		if(err.message === "invalid signature") throw new AuthError("Invalid token", 401);
-		next(err);
-  }
-}
+	verifyToken = async(req:Request | any, res:Response, next:NextFunction) => {
+		// obtain the cookies
+		const accessToken = req.cookies.access_token;
+		const refreshToken = req.cookies.refresh_token;
 
-async function handleRefresh (req, res, next, refreshToken){
-	try{
-	const rToken = crypt.decrypt(refreshToken);
-	const decode = Auth.verifyRefresh(rToken);
-	const userId = decode.payload;
-
-		const release = await mutex.acquire();
 		try{
-				const alreadyRotated = await cache.get(`rotated:${userId}`);
-				if(alreadyRotated){
-				const tokens = JSON.parse(alreadyRotated);
-				res.cookie("access_token", tokens.access, {
-				httpOnly: true,
-				secure: false,
-				sameSite: 'strict',
-				maxAge: 900000 // 15M
-					});
-				res.cookie("refresh_token", tokens.refresh, {
-				httpOnly:true,
-				secure: false,
-				sameSite: 'strict',
-				maxAge: 604800000 // 7D
-					});
-					req.user = id;
-					return next();
-				}
-			await tokenService.deleteRefreshToken(id, refreshToken);
+			// check if tokens are expired
+			if(!accessToken && !refreshToken) throw new AuthError("Unauthorized user. Failed to provide valid token.", 401);	
+			const decode = this.config.token.verify(accessToken);
 
-			const newAccess = Auth.sign({ id });
-			const newRefresh = Auth.signRefresh({ id });
-			
-				const stored = await tokenService.storeRefreshToken(id, newRefresh);
+			// declare request object 
+			req.user = decode!.id;
 
-				await cache.set(
-					`rotated:${id}`, 
-					JSON.stringify(
-						{
-							access:	newAccess,
-							refresh: stored
-						}), 
-					'EX', 10);
+			// move to next middleware 
+			next();
 
+		}catch(err:Error | any){
+			// check if access is expired and there is a refreshToken
+			if(err.name === "TokenExpiredError" && refreshToken) return await this._handleRefresh(req, res, next, refreshToken);
+			if(err.message === "invalid signature") throw new AuthError("Invalid token", 401);
+
+			// push error to global error handler
+			next(err);
+		};
+	};
+
+	private _handleRefresh = async(req:Request, res:Response, next:NextFunction, refreshToken:string) => {
+		try{
+			// decrypt token;
+			const verified = this.config.token.verifyRefresh(crypt.decrypt(refreshToken));
+			const newAccess = this.config.token.signAccess({ id:verified!.id })
+			const newRefresh = await this._cycleRefresh(verified!.id);
 
 			res.cookie("access_token", newAccess, {
-			httpOnly: true,
-			secure: false,
-			sameSite: 'strict',
-			maxAge: 900000 // 15M
-			})
-			res.cookie("refresh_token", stored, {
-			httpOnly:true,
-			secure: false,
-			sameSite: 'strict',
-			maxAge: 604800000 // 7D
-			})
-		
-			req.user = id;
-			return next();
-			}catch(e){
-				throw e;
-			}finally{
-				release();
-			}
-	}catch(err){
-		next(err);
-	}
+				httpOnly: true,
+				secure: true,
+				sameSite: 'strict',
+				maxAge: 900000 // 15M
+			});
+
+			res.cookie("refresh_token", newRefresh, {
+				httpOnly: true,
+				secure: true,
+				sameSite: "strict",
+				maxAge: 604800000 // 7D
+			});
+
+			req.user = verified!.id;
+			next();
+
+		}catch(err){
+			next(err);
+		}
 	}
 
+	private _cycleRefresh = async(id:string) => {
+		// delete
+		// create
+		// encrypt
+		// return
+	};
+}
 
 
 
