@@ -19,7 +19,11 @@ export class EmailController{
 		const user = await this.config.authService.getUser(email);
 		if(!user) throw new AuthError("Invalid credentials.");
 
-		const token = this.config.token.signEmail({ id:user.id, purpose:"password_reset" }, "5m");
+		const token = this.config.token.signEmail({
+			id:user.id!,
+			purpose:"password_reset" 
+		}, "5m");
+
 		const safe = crypt.encrypt(token!);
 
 		await this.config.emailService.sendPassReset(user.email!, safe);
@@ -27,14 +31,21 @@ export class EmailController{
 		return res.status(200).json({ success:true });
 	});
 	
-	sendQuote = catchAsync(async(req:VALIDATED_REQUEST | any, res:Response) => { 
+	sendQuote = catchAsync(async(req:Request, res:Response) => { 
 		const userId = req.user;
+		if(!userId) throw new AuthError("Invalid credentials.");
+
 		const { quote, customerId } = await this.config.quoteService.createQuote({ userId, ...req.body });
 
-		const emailToken = this.config.token.signEmail({ userId, quoteId:quote.id, customerId, purpose: "quote_acceptance" }, "2d")
+		const emailToken = this.config.token.signEmail({
+			id:userId,
+			quoteId:quote.id,
+			customerId,
+			purpose: "quote_acceptance" 
+		}, "2d");
+
 		const { expiry, token } = await this.config.tokenService.storeQuoteToken(quote.id, emailToken);
 		const link = `${process.env.FRONTEND_URL}/quote/acceptance?token=${token}`;
-
 		const user = await this.config.authService.getUserById(userId);
 			
 		await this.config.emailService.sendQuote({ 
@@ -50,6 +61,4 @@ export class EmailController{
 
 		return res.status(200).json({ success: true });
     });
-
-
 };

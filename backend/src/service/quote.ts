@@ -3,37 +3,102 @@ import { AppError, AuthError } from "../error/error.ts";
 import type { NEW_QUOTE } from "../types/quote.d.ts";
 import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
 
+
+type STATUS_FILTER = "ALL" | "DRAFT" | "PENDING" | "COMPLETE" | "APPROVED" | "UNPAID" |
+
 export class QuoteService{
 	db:any;
 	constructor(db:any){
 		this.db = db
 	}
 
-	getQuotes = async(customerIds:Array<string>, userId:string, filter:string, limit:number, offset:number) => {
+	getQuotes = async(customerIds:Array<string>, userId:string, filter:STATUS_FILTER, limit:number, offset:number) => {
 		if(!userId) throw new AuthError("Invalid user", 404);
 		try{
+
+			/*
+			 * WHAT NEEDS TO BE DONE
+			 *
+			 * QUERY quotes 
+			 * - id
+			 * - customer_id
+			 * - status
+			 * - total
+			 * - markup 
+			 * - description
+			 * - created_at
+			 *
+			 * LEFT JOIN materials ON quotes.id 
+			 * - quote_id  
+			 * - material
+			 * - total
+			 * - quantity
+			 * 
+			 * LEFT JOIN labor ON quotes.id 
+			 * - quote_id
+			 * - hours
+			 * - hourly_rate
+			 * - total
+			 *
+			 * 
+			*/	
+			
+
 			const results = filter !== "ALL" ? 
 			(
 				await this.db.query(
-					`SELECT id, customer_id, status, total, markup, created_at,
-					COUNT(*) OVER() AS total_count
-					FROM quotes
-					WHERE user_id = $1
-					AND status = $2
-					AND customer_id = ANY ($3::uuid[])
-					ORDER BY created_at ASC
-					LIMIT $4 OFFSET $5
+					`
+						SELECT 
+							qt.id, qt.customer_id, 
+							qt.status, qt.total, 
+							qt.markup, qt.created_at,
+							COALESCE(mat.items, '[]'::json) AS materials,
+							COALESCE(lab.items, '[]'::json) AS labor,
+							COUNT(*) OVER() AS total_count
+						FROM quotes qt
+						LEFT JOIN LATERAL (
+							SELECT json_agg(m.*) AS items 
+							FROM materials m
+							WHERE m.quote_id = qt.id 
+						) mat ON true	
+						LEFT JOIN LATERAL (
+							SELECT json_agg(l.*) AS items
+							FROM labor l
+							WHERE l.quote_id = qt.id
+						) lab ON true
+						WHERE user_id = $1
+							AND status = $2
+							AND customer_id = ANY ($3::uuid[])
+						ORDER BY created_at ASC
+						LIMIT $4 OFFSET $5
 					`, [userId, filter, customerIds, limit, offset]
 				)
 			):(
 				await this.db.query(
-				  `SELECT id, customer_id, status, total, markup, created_at,
-				  COUNT(*) OVER() AS total_count
-				  FROM quotes
-				  WHERE user_id = $1
-				  AND customer_id = ANY ($2::uuid[])
-				  ORDER BY created_at ASC
-				  LIMIT $3 OFFSET $4
+					`
+						SELECT 
+							qt.id, qt.customer_id, 
+							qt.status, qt.total, 
+							qt.markup, qt.created_at,
+							COALESCE(mat.items, '[]'::json) AS materials,
+							COALESCE(lab.items, '[]'::json) AS labor,
+							COUNT(*) OVER() AS total_count
+						FROM quotes qt
+						LEFT JOIN LATERAL (
+							SELECT json_agg(m.*) AS items 
+							FROM materials m
+							WHERE m.quote_id = qt.id 
+						) mat ON true	
+						LEFT JOIN LATERAL (
+							SELECT json_agg(l.*) AS items
+							FROM labor l
+							WHERE l.quote_id = qt.id
+						) lab ON true
+						WHERE user_id = $1
+							AND status = $2
+							AND customer_id = ANY ($3::uuid[])
+						ORDER BY created_at ASC
+						LIMIT $4 OFFSET $5
 				  `, [userId, customerIds, limit, offset]
 				) 
 			);

@@ -79,16 +79,17 @@ export class QuoteController{
 			};
 		};
 
-		const { quote, total } = await this.config.quoteService.getQuotes(customerIds, userId, filter, limit, offset);
+		const { quotes, total } = await this.config.quoteService.getQuotes(customerIds, userId, filter, limit, offset);
+		const
 
-		// HANDLE THIS LOGIC STRICTLY WITHIN PSQL
-		const customerData = customers.map((cus:any) => {
+		// HANDLE THIS LOGIC STRICTLY WITHIN SQL
+		const customerData = customers.map((cus:CUSTOMER) => {
 			return{
 				...cus,
-				quote: quote.filter((qt:any) => qt.customer_id === cus.id).map((qts:any) => {
+				quote: quotes.filter((qt:QUOTE) => qt.customer_id === cus.id).map((qts:any) => {
 					return{
 						...qts,
-						job: qts.filter((job:any) => job.quote_id === qts.id)
+						job: jobs.filter((job:JOB) => job.quote_id === qts.id)
 					}
 				})
 			};
