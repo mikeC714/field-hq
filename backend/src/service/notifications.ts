@@ -65,7 +65,7 @@ export class NotificationService{
 			return {
 				quotes,
 				notis,
-				total: results?.rows[0].total_count ? parseInt(results.rows[0].total_count) : 0
+				total: parseInt(results?.rows[0].total_count) ?? 0
 			};
 
 		}catch(err){

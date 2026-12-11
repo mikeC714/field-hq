@@ -80,29 +80,18 @@ export class QuoteController{
 		};
 
 		const { quotes, total } = await this.config.quoteService.getQuotes(customerIds, userId, filter, limit, offset);
-		const
-
-		// HANDLE THIS LOGIC STRICTLY WITHIN SQL
-		const customerData = customers.map((cus:CUSTOMER) => {
-			return{
-				...cus,
-				quote: quotes.filter((qt:QUOTE) => qt.customer_id === cus.id).map((qts:any) => {
-					return{
-						...qts,
-						job: jobs.filter((job:JOB) => job.quote_id === qts.id)
-					}
-				})
-			};
-		});
 
 		const totalPages = Math.ceil(total / limit);      
-		// set cache value
-		await this.config.redis.set(`${userId}`, JSON.stringify({customerData, total, totalPages}), 'EX', 10_000);
 
-		// this return is strictly assuming that the cache is null since the check statement has not been executed 
+		// set cache value
+		// cache will expire in 10mins
+		// next function call will redefine cache
+		await this.config.redis.set(`${userId}`, JSON.stringify({ quotes, total, totalPages }), 'EX', 10_000);
+
+		// this return is strictly assuming that the cache is null  
 		return res.status(200).json({
 			success: true,
-			customer: customerData,
+			quotes,
 			paginated: {
 				total,
 				page,
@@ -161,7 +150,6 @@ export class QuoteController{
 			monthlyTotal 
 		});
 	});
-
 
 	quoteAccept = catchAsync(async(req:Request<{}, {}, {}, { token:string }>, res:Response) => {
 		const token = req.query.token;

@@ -40,13 +40,16 @@ export class AuthService implements AUTH_SERVICE{
 	};
 
 	getUser = async(email:string):Promise<USER_QUERY> => {
-		if(!email) throw new AppError("Invalid credentials.", 400);
+		if(!email) throw new AuthError("Invalid credentials.", 401);
 		try{
 			  const results = await this.db.query(
 				`SELECT id, first_name, last_name, email, password 
 				FROM users WHERE email = $1`
 				, [email]
 			  );
+
+			  if(results.rows[0].length <= 0) throw new AuthError("Invalid Credentials");
+
 			  return results.rows[0];
 		  }catch(err){
 			throw err;
@@ -103,7 +106,7 @@ export class AuthService implements AUTH_SERVICE{
 			    `SELECT password FROM users WHERE id = $1`,
 			    [userId]
 			);
-				if(!rows[0]) throw new AppError("Invalid credentials.", 401);
+			if(!rows[0]) throw new AppError("Invalid credentials.", 401);
 
 			const valid = await bcrypt.compare(password, rows[0].password);
 			if(!valid) throw new AppError("Invalid password dumbass.", 401)

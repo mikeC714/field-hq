@@ -16,9 +16,11 @@ import { AppError, AuthError } from "./error/error.ts";
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from "helmet";
+import type { Pool } from "pg";
 import type { Request, Response, NextFunction } from "express";
 
-export async function build(db:any, resend:any){
+
+export async function build(db:Pool, resend:any){
 	const app = express();
 
 	const token = new Token();
@@ -50,7 +52,7 @@ export async function build(db:any, resend:any){
 
 	app.use((_req:Request, res:Response) => {
 		res.redirect(302, `${process.env.FRONTEND_URL}/404`);
-	})
+	});
 	app.use((err:Error | any, _req:Request, res:Response, _next:NextFunction) => {
 		let status = 500;
 		if(err instanceof AppError){
@@ -59,8 +61,7 @@ export async function build(db:any, resend:any){
 			return res.status(err.statusCode).json({ error:err.message })
 		}
 		return res.status(err.statusCode || status).json({ error: err.message })
-	})
-
+	});
 	
 	return app
 };

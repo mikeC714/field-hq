@@ -73,6 +73,7 @@ export class AuthController{
 
 	deleteUser = catchAsync(async(req:Request,res:Response) => {
 		const { password } = req.body;
+
 		const userId = await this.tokenService.verifyRefreshToken(req.cookies.refresh_token);
 		const validUser = await this.authService.validatePassword(userId, password);
 		if(validUser) await this.authService.deleteUser(userId);

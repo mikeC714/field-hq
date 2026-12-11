@@ -34,7 +34,7 @@ export class NotificationController{
 		const { quotes, notis, total } = await this.notiService.getNotis(user, customerIds, customerDetails, limit, offset);
 		if(clear === "true") await this.notiService.softClearNotis(user, quotes);
 
-		const totalPages = Math.ceil(total/limit);
+		const totalPages = Math.ceil(total!/limit);
 
 		return res.status(200).json({
 			  success: true,
@@ -43,7 +43,7 @@ export class NotificationController{
 				page,
 				total,
 				totalPages,
-				nextPage: page < Math.ceil(total/limit),
+				nextPage: page < Math.ceil(total!/limit),
 				prevPage: page > 1
 			  }
 		});

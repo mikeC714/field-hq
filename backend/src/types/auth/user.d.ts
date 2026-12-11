@@ -6,11 +6,11 @@ interface USER{
 	password?:string;
 };
 interface USER_QUERY{
-	id?:string;
-	first_name?:string;
-	last_name?:string;
-	email?:string;
-	password?:string;
+	id:string;
+	first_name:string;
+	last_name:string;
+	email:string;
+	password:string;
 };
 
 

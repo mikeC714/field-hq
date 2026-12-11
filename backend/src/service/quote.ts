@@ -4,7 +4,7 @@ import type { NEW_QUOTE } from "../types/quote.d.ts";
 import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
 
 
-type STATUS_FILTER = "ALL" | "DRAFT" | "PENDING" | "COMPLETE" | "APPROVED" | "UNPAID" |
+type STATUS_FILTER = "ALL" | "DRAFT" | "PENDING" | "COMPLETE" | "APPROVED" | "UNPAID";
 
 export class QuoteService{
 	db:any;
@@ -104,8 +104,8 @@ export class QuoteService{
 			);
 
 			return {
-			    quote: results?.rows,
-			    total: results?.rows[0].total_count ? parseInt(results.rows[0].total_count): 0
+			    quotes: results?.rows,
+			    total: parseInt(results?.rows[0].total_count) ?? 0
 			}
 
 		}catch(err){
@@ -308,5 +308,5 @@ export class QuoteService{
 			throw err;
 		};
 	};
-}
+};
 
