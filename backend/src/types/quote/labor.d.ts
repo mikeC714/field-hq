@@ -1,6 +1,6 @@
 export interface LABOR{
 	id?:string;
-	description:Array<string>;
+	description:string;
 	hours:string;
 	total:string;
 }

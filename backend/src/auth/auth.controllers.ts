@@ -4,7 +4,6 @@ import bcrypt from "bcrypt";
 import type { TOKEN } from "../types/auth/token.d.ts";
 import type { AUTH_SERVICE } from "../types/auth/authService.d.ts";
 import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";
-import type { AUTH_CONTROLLER } from "../types/auth/authController.d.ts";
 import type { Request, Response } from "express";
 
 export class AuthController{

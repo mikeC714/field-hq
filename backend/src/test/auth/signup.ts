@@ -66,8 +66,8 @@ describe("POST. Auth Signup testing", async() => {
 			assert.strictEqual(valid, true);
 		});
 
-		test("Validate email", () => {
-			const valid = validateEmail(newUser.email);
+		test("Validate email", async() => {
+			const valid = validateEmail(user.email);
 			assert.strictEqual(valid, true);
 		});
 	});

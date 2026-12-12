@@ -2,7 +2,7 @@ import { catchAsync, crypt } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import type { Request, Response } from "express";
 import type { CUSTOMER } from "../types/customer/customer.d.ts";
-import type { QUOTE_CONFIG } from "../types/quote/controller.d.ts";
+import type { QUOTE_CONFIG } from "../types/quote/quote.d.ts";
 
 interface CACHED{
 	customerData:object;
@@ -79,7 +79,7 @@ export class QuoteController{
 			};
 		};
 
-		const { quotes, total } = await this.config.quoteService.getQuotes(customerIds, userId, filter, limit, offset);
+		const { quotes, total } = await this.config.quoteService.getQuotes({ customerIds, userId, filter, limit, offset });
 
 		const totalPages = Math.ceil(total / limit);      
 
@@ -112,7 +112,7 @@ export class QuoteController{
 		};
 		const { quote , customerId } = await this.config.quoteService.createQuote({ ...req.body, userId });
 
-		const emailToken = this.config.token.signEmail({ userId, quoteId:quote.id, customerId }, "1d");
+		const emailToken = this.config.token.signEmail({ id:userId, quoteId:quote.id, customerId }, "1d");
 		await this.config.tokenService.storeQuoteToken(quote.id , emailToken);
 
 		return res.status(201).json({
@@ -177,7 +177,7 @@ export class QuoteController{
 
 		const quote = await this.config.quoteService.getQuoteById(valid.payload.quoteId)
 		if(!quote || quote.length === 0) return res.status(400).json({ error:"Failed to find valid quote." });
-		if(quote.status === "APPROVED") return res.status(200);
+		if(quote.status === "approved") return res.status(200);
 
 		await this.config.quoteService.changeQuoteStatus(valid.payload.quoteId, "APPROVED");
 		return res.sendStatus(200);

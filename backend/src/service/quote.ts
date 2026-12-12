@@ -1,19 +1,23 @@
 import { date } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
-import type { NEW_QUOTE } from "../types/quote.d.ts";
+import type { QUOTE_CONFIG } from "../types/quote/quote.d.ts";
+import type { NEW_QUOTE } from "../types/quote/quote.d.ts";
+import type { FETCH_QUOTES, QUOTE } from "../types/quote/quote.d.ts";
 import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
 
 
-type STATUS_FILTER = "ALL" | "DRAFT" | "PENDING" | "COMPLETE" | "APPROVED" | "UNPAID";
+export class QuoteService implements QUOTE_SERVICE{
+	private config:QUOTE_CONFIG;
 
-export class QuoteService{
-	db:any;
-	constructor(db:any){
-		this.db = db
+	constructor(config:QUOTE_CONFIG){
+		this.config = config; 
 	}
 
-	getQuotes = async(customerIds:Array<string>, userId:string, filter:STATUS_FILTER, limit:number, offset:number) => {
+	getQuotes = async(data:FETCH_QUOTES):Promise<{ quotes:Array<QUOTE>, total:number }> => {
+		const { userId, customerIds, filter, limit, offset } = data;
+
 		if(!userId) throw new AuthError("Invalid user", 404);
+
 		try{
 
 			/*
@@ -44,9 +48,9 @@ export class QuoteService{
 			*/	
 			
 
-			const results = filter !== "ALL" ? 
+			const results = filter !== "all" ? 
 			(
-				await this.db.query(
+				await this.config.db.query(
 					`
 						SELECT 
 							qt.id, qt.customer_id, 
@@ -74,7 +78,7 @@ export class QuoteService{
 					`, [userId, filter, customerIds, limit, offset]
 				)
 			):(
-				await this.db.query(
+				await this.config.db.query(
 					`
 						SELECT 
 							qt.id, qt.customer_id, 
@@ -113,10 +117,10 @@ export class QuoteService{
 		};
 	};
 
-	changeQuoteStatus = async(quoteId:string, status:string) => {
+	changeQuoteStatus = async(quoteId:string, status:string):Promise<void> => {
 		if(!quoteId) throw new AppError("Quote not found.", 404);
 		try{    
-			await this.db.query(
+			await this.config.db.query(
 			    `UPDATE quotes 
 			    SET status = $1::quote_status_type
 			    WHERE id = $2
@@ -127,34 +131,28 @@ export class QuoteService{
 		};
 	};
 
-	createQuote = async(newQuote:NEW_QUOTE) => {
+	createQuote = async(newQuote:NEW_QUOTE):Promise<{ customerId:string, quote:{ id:string, createdAt:string } }> => {
 		const { userId, customer, quote, labor, materials } = newQuote;
 		if(!userId) throw new AuthError("User not found", 404);
 		try{
 
-			await this.db.query("BEGIN");
+			await this.config.db.query("BEGIN");
+				const customerId = await this.config.customerService.createCustomer(userId, customer);
 
-				const { rows } = await this.db.query(
-					`WITH c AS (
-				       INSERT INTO customers
-				       (user_id, first_name, last_name, phone, email, address)
-				       VALUES ($1, $2, $3, $4, $5, $6)
-				       RETURNING id
-					)
+				const { rows } = await this.config.db.query(
+					`
 					INSERT INTO quotes
 					(customer_id, status, hourly, markup, total)
-					SELECT c.id, $7, $8, $9, $10 
-					FROM c
+					VALUES($1, $2, $3, $4, $5)
 					RETURNING id, customer_id, created_at;
-					`,[userId, customer.firstName, customer.lastName, customer.phone, customer.email, customer.address, quote.status, quote.hourlyRate, quote.markup, quote.total]
+					`,[customerId, quote.status, quote.hourlyRate, quote.markup, quote.total]
 				); 
 
 				const quoteId = rows[0].id;
 				const createdAt = rows[0].created_at;
-				const customerId = rows[0].customer_id;
 
 				for(const lab of labor){
-					await this.db.query(
+					await this.config.db.query(
 						`INSERT INTO labor
 						(quote_key, descr, hours)
 						VALUES($1,$2,$3)
@@ -163,7 +161,7 @@ export class QuoteService{
 				}
 
 				for(const mat of materials){
-					await this.db.query(
+					await this.config.db.query(
 						`INSERT INTO materials 
 						(quote_key, descr, qty, unit_cost)
 						VALUES($1,$2,$3,$4)
@@ -171,7 +169,7 @@ export class QuoteService{
 					);
 				};
 
-			await this.db.query("COMMIT");
+			await this.config.db.query("COMMIT");
 
 			return{
 				customerId,
@@ -182,16 +180,16 @@ export class QuoteService{
 			};
 			
 		}catch(err){
-			await this.db.query("ROLLBACK");
+			await this.config.db.query("ROLLBACK");
 			throw err;
 		}
 	}
 
-	deleteQuote = async(quoteId:string, userId:string) => {
+	deleteQuote = async(quoteId:string, userId:string):Promise<void> => {
 		if(!userId) throw new AppError("User not found.", 404);
 
 		try{
-			const { rowCount } = await this.db.query(
+			const { rowCount } = await this.config.db.query(
 			    `DELETE FROM quotes 
 			    WHERE id = $1 
 			    AND user_key = $2`
@@ -205,10 +203,10 @@ export class QuoteService{
 		};
 	};
 
-	monitorQuotes = async(userId:string) => {
+	monitorQuotes = async(userId:string):Promise<void> => {
 		if(!userId) throw new AppError("User not found.", 404);
 		try{
-			const { rows }  = await this.db.query(
+			const { rows }  = await this.config.db.query(
 				`SELECT id, status, created_at 
 				FROM quotes 
 				WHERE user_id = $1 
@@ -223,7 +221,7 @@ export class QuoteService{
 
 			const qtIds = rows.map(qt => qt.id); 
 
-			await this.db.query(
+			await this.config.db.query(
 				`UPDATE quotes 
 				SET status = 'UNPAID' 
 				WHERE id = ANY($1::uuid[]) 
@@ -235,11 +233,11 @@ export class QuoteService{
 		};
 	};
 
-	getQuoteById = async(quoteId:string, userId:string) => {
+	getQuoteById = async(quoteId:string, userId:string):Promise<QUOTE> => {
 		if(!userId) throw new AuthError("User not found", 404);
 		if(!quoteId) throw new AppError("Failed to provide quote Id. Please provide quote Id in order to get quote.", 400);
 		try{
-			const { rows } = await this.db.query(
+			const { rows } = await this.config.db.query(
 				`SELECT * FROM quotes q
 				WHERE id = $1
 				INNER JOIN customers c
@@ -254,12 +252,12 @@ export class QuoteService{
 		}
 	};
 
-	getQuoteCountByStatus = async(userId:string, status:Array<string>) => {
+	getQuoteCountByStatus = async(userId:string, status:Array<string>):Promise<Array<{ completed:number, approved:number, unpaid:number }>> => {
 		if(!userId) throw new AuthError("Invalid user.", 404);
 		if(status.length === 0) throw new AppError("Failed to provide status", 400);
 
 		try{
-			const { rows } = await this.db.query(
+			const { rows } = await this.config.db.query(
 				`SELECT status, COUNT(*) AS count
 				FROM quotes
 				WHERE user_key = $1
@@ -275,10 +273,10 @@ export class QuoteService{
 		};
 	};
 
-	getMonthlyTotal = async(userId:string) => {
+	getMonthlyTotal = async(userId:string):Promise<number> => {
 		if(!userId) throw new AuthError("Invalid user.", 404);
 		try{
-			const { rows } = await this.db.query(
+			const { rows } = await this.config.db.query(
 				`SELECT SUM(total) AS total_value
 				   FROM quotes
 				   WHERE user_key = $1
@@ -294,9 +292,9 @@ export class QuoteService{
 		};
 	};
 
-	getAllQuoteInfo = async(quoteIds:Array<string>) => {
+	getAllQuoteInfo = async(quoteIds:Array<string>):Promise<Array<QUOTE> | Array<string>> => {
 		try{
-			const results = await this.db.query(
+			const results = await this.config.db.query(
 			    `SELECT description, hours, hourly_rate, quote_id
 			    FROM labor
 			    WHERE quote_id = ANY ($1)
