@@ -5,10 +5,10 @@ import { TokenService } from "./auth/service/token.ts";
 import { QuoteService } from "./service/quote.ts";
 import { CustomerService } from "./service/customer.ts";
 import { EmailService } from "./service/email.ts";
-import { AuthRoutes } from "./auth/auth.routes.ts";
+import { AuthRoutes } from "./auth/routes.ts";
 import { QuoteRoutes } from "./routes/quote.ts";
 import { EmailRoutes } from "./routes/email.ts";
-import { AuthMiddleware } from "./auth/auth.middleware.ts";
+import { AuthMiddleware } from "./auth/middleware.ts";
 import { limiters } from "./middleware/ratelimiter.ts";
 import { monitorQuotes } from "./middleware/quote.ts";
 import { redis } from "./config/redis.ts";
@@ -26,8 +26,8 @@ export async function build(db:Pool, resend:any){
 	const token = new Token();
 	const authService = new AuthService(db);
 	const tokenService = new TokenService(db, token);
-	const quoteService = new QuoteService(db);
 	const customerService = new CustomerService(db);
+	const quoteService = new QuoteService({ db, customerService });
 	const emailService = new EmailService(resend)
 	const authMiddleware = new AuthMiddleware({ token, tokenService, redis });
 

@@ -7,7 +7,7 @@ interface QUOTE_SERVICE{
 	changeQuoteStatus:(quoteId:string, status:string) => Promise<void>;
 	deleteQuote:(quoteId:string, userId:string) => Promise<void>;
 	monitorQuotes:(userId:string) => Promise<void>;
-	getQuoteById:(quoteId:string, userId:string) => Promise<QUOTE>;
+	getQuoteById:(userId:string, quoteId:string) => Promise<QUOTE>;
 	getQuoteCountByStatus:(userId:string, status:Array<Partial<STATUS_FILTER>>) => Promise<Array<{ completed:number, unpaid:number, approved:number }>>;
 	getMonthlyTotal:(userId:string) => Promise<number>;
 	getAllQuoteInfo:(quoteId:Array<string>) => Promise<Array<QUOTE> | Array<string>>;

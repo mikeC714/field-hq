@@ -1,9 +1,8 @@
 import { date } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
-import type { QUOTE_CONFIG } from "../types/quote/quote.d.ts";
 import type { NEW_QUOTE } from "../types/quote/quote.d.ts";
-import type { FETCH_QUOTES, QUOTE } from "../types/quote/quote.d.ts";
 import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
+import type { FETCH_QUOTES, QUOTE, QUOTE_CONFIG, QUOTE_QUERY } from "../types/quote/quote.d.ts";
 
 
 export class QuoteService implements QUOTE_SERVICE{
@@ -233,7 +232,7 @@ export class QuoteService implements QUOTE_SERVICE{
 		};
 	};
 
-	getQuoteById = async(quoteId:string, userId:string):Promise<QUOTE> => {
+	getQuoteById = async(userId:string, quoteId:string):Promise<QUOTE_QUERY> => {
 		if(!userId) throw new AuthError("User not found", 404);
 		if(!quoteId) throw new AppError("Failed to provide quote Id. Please provide quote Id in order to get quote.", 400);
 		try{

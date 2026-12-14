@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import cors from "cors";
-import { AuthController } from "./auth.controllers.ts";
+import { AuthController } from "./controllers.ts";
 import type { AUTH_SERVICE} from "../types/auth/authService.d.ts";
 import type { TOKEN } from "../types/auth/token.d.ts";
 import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";

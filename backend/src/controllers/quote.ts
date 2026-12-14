@@ -2,7 +2,7 @@ import { catchAsync, crypt } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import type { Request, Response } from "express";
 import type { CUSTOMER } from "../types/customer/customer.d.ts";
-import type { QUOTE_CONFIG } from "../types/quote/quote.d.ts";
+import type { QUOTE_CONFIG } from "../types/quote/controller.d.ts";
 
 interface CACHED{
 	customerData:object;
@@ -20,10 +20,9 @@ export class QuoteController{
 	getQuoteInfo = catchAsync(async(req:Request | any, res:Response) => {
 		const userId = req.user;
 		const quoteId = req.params.id;
-	
-		const quoteInfo = await this.config.quoteService.getQuoteById(quoteId, userId);
+		const quote = await this.config.quoteService.getQuoteById(quoteId, userId);
 
-		return res.status(200).json({ quoteInfo });
+		return res.status(200).json({ quote });
 	});
 
 

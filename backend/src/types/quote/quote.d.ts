@@ -25,6 +25,17 @@ interface QUOTE{
 	total:number;
 };
 
+interface QUOTE_QUERY{
+	id:string;
+	status:STATUS_FILTER;
+	hourlyRate:number;
+	markup:number;
+	total:number;
+	customer:CUSTOMER;
+	materials:MATERIALS;
+	labor:LABOR;
+};
+
 interface NEW_QUOTE{
 	userId:string;
 	quote:QUOTE;
@@ -35,11 +46,7 @@ interface NEW_QUOTE{
 
 interface QUOTE_CONFIG{
 	db:Pool;
-	redis:Redis;
-	token:TOKEN;
-	tokenService:TOKEN_SERVICE;
-	quoteService:QUOTE_SERVICE;
 	customerService:CUSTOMER_SERVICE;
 }
 
-export{ QUOTE, NEW_QUOTE, QUOTE_CONFIG, FETCH_QUOTES, STATUS_FILTER };
+export{ QUOTE, QUOTE_QUERY, NEW_QUOTE, QUOTE_CONFIG, FETCH_QUOTES, STATUS_FILTER };
