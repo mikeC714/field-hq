@@ -26,9 +26,9 @@ export function QuoteRoutes(quoteService:QUOTE_SERVICE, customerService:CUSTOMER
 
 	router.get('/quote', middleware.auth.verifyToken, middleware.monitorQuotes, quote.getAllQuotes);
 	router.get('/quote/monthly', middleware.auth.verifyToken, quote.monthlyQuoteInfo);
-	router.get('/quote/info/:id', middleware.auth.verifyToken, quote.getQuoteInfo);
+	router.get('/quote/info/:quoteId', middleware.auth.verifyToken, quote.getQuoteInfo);
 	router.post('/quote/create', middleware.limiters.base, middleware.auth.verifyToken, quote.createQuote);
-	router.delete('/quote/delete', middleware.auth.verifyToken, quote.deleteQuote);
+	router.delete('/quote/delete/:quoteId', middleware.auth.verifyToken, quote.deleteQuote);
 
 	return router;
 };

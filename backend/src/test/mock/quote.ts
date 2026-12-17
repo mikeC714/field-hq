@@ -1,4 +1,4 @@
-const quoteMock = {
+const quote = {
 	quote:{
 		hourlyRate:"2000",
 		markup:"10.2",
@@ -54,57 +54,43 @@ const quoteMock = {
 	]
 };
 
-async function insertQuote(testDb:any, userId:string){
-	const { quote, customer, labor, materials } = quoteMock;
-	try{
+const quotes = [ 
+	{
+		hourlyRate:2000,
+		markup:10.2,
+		total:100,
+		status:"pending",
+	},
+	{
+		hourlyRate:4000,
+		markup:12.2,
+		total:8200,
+		status:"approved",
+	},
+	{
+		hourlyRate:100,
+		markup:0,
+		total:100,
+		status:"completed",
+	},
+	{
+		hourlyRate:10000,
+		markup:20,
+		total:200000,
+		status:"unpaid",
+	},
+	{
+		hourlyRate:100,
+		markup:8,
+		total:800,
+		status:"unpaid",
+	},
+	{
+		hourlyRate:2200,
+		markup:15,
+		total:2530,
+		status:"sent",
+	},
+]
 
-		await testDb.query("BEGIN");
-
-			const { rows } = await testDb.query(
-				`WITH c AS (
-				 INSERT INTO customers
-				 (user_key, first_name, last_name, phone, email, address)
-				 VALUES ($1, $2, $3, $4, $5, $6)
-				 RETURNING id, user_key
-				)
-				INSERT INTO quotes
-				(customer_id, user_key, status, hourly, markup, total)
-				SELECT c.id, c.user_key, $7, $8, $9, $10 
-				FROM c
-				RETURNING id, customer_id, created_at;
-				`,[userId, customer.firstName, customer.lastName, customer.phone, customer.email, customer.address, quote.status, quote.hourlyRate, quote.markup, quote.total]
-			); 
-
-
-			const quoteId = rows[0].id;
-
-			for(const lab of labor){
-				await testDb.query(
-					`INSERT INTO labor
-					(quote_key, descr, hours)
-					VALUES($1,$2,$3)
-					`,[quoteId, JSON.stringify(lab.desc), lab.hours]
-				);
-			}
-
-			for(const mat of materials){
-				await testDb.query(
-					`INSERT INTO materials 
-					(quote_key, descr, qty, unit_cost)
-					VALUES($1,$2,$3,$4)
-					`,[quoteId, JSON.stringify(mat.desc), mat.quantity, mat.unitCost]
-				);
-			};
-
-		await testDb.query("COMMIT");
-
-		return quoteId;
-		
-	}catch(err){
-		await testDb.query("ROLLBACK");
-		throw err;
-	}
-};
-
-
-export { quoteMock, insertQuote };
+export { quote, quotes };

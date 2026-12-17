@@ -2,7 +2,7 @@ import { date } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import type { NEW_QUOTE } from "../types/quote/quote.d.ts";
 import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
-import type { FETCH_QUOTES, QUOTE, QUOTE_CONFIG, QUOTE_QUERY } from "../types/quote/quote.d.ts";
+import type { FETCH_QUOTES, QUOTE_CONFIG, QUOTE_QUERY } from "../types/quote/quote.d.ts";
 
 
 export class QuoteService implements QUOTE_SERVICE{
@@ -12,7 +12,7 @@ export class QuoteService implements QUOTE_SERVICE{
 		this.config = config; 
 	}
 
-	getQuotes = async(data:FETCH_QUOTES):Promise<{ quotes:Array<QUOTE>, total:number }> => {
+	getQuotes = async(data:FETCH_QUOTES):Promise<{ quotes:Array<QUOTE_QUERY>, total:number }> => {
 		const { userId, customerIds, filter, limit, offset } = data;
 
 		if(!userId) throw new AuthError("Invalid user", 404);
@@ -184,18 +184,18 @@ export class QuoteService implements QUOTE_SERVICE{
 		}
 	}
 
-	deleteQuote = async(quoteId:string, userId:string):Promise<void> => {
+	deleteQuote = async(userId:string, quoteId:string):Promise<void> => {
 		if(!userId) throw new AppError("User not found.", 404);
 
 		try{
 			const { rowCount } = await this.config.db.query(
 			    `DELETE FROM quotes 
 			    WHERE id = $1 
-			    AND user_key = $2`
+			    AND user_id = $2`
 			    , [quoteId, userId]
 			);
 			
-			if(rowCount === 0) throw new AppError(`Quote:${quoteId} not found`, 404); 
+			if(rowCount === 0) throw new AppError("Quote not found", 404); 
  
 		}catch(err){
 			throw err;
@@ -253,13 +253,13 @@ export class QuoteService implements QUOTE_SERVICE{
 
 	getQuoteCountByStatus = async(userId:string, status:Array<string>):Promise<Array<{ completed:number, approved:number, unpaid:number }>> => {
 		if(!userId) throw new AuthError("Invalid user.", 404);
-		if(status.length === 0) throw new AppError("Failed to provide status", 400);
+		if(status.length === 0) throw new AppError("Failed to provide status.", 400);
 
 		try{
 			const { rows } = await this.config.db.query(
 				`SELECT status, COUNT(*) AS count
 				FROM quotes
-				WHERE user_key = $1
+				WHERE user_id = $1
 				AND status = ANY($2::text[])
 				GROUP BY status
 				ORDER BY count DESC
@@ -278,7 +278,7 @@ export class QuoteService implements QUOTE_SERVICE{
 			const { rows } = await this.config.db.query(
 				`SELECT SUM(total) AS total_value
 				   FROM quotes
-				   WHERE user_key = $1
+				   WHERE user_id = $1
 				   AND created_at >= $2
 				   AND created_at <= $3
 				   AND status = 'completed'
@@ -288,21 +288,6 @@ export class QuoteService implements QUOTE_SERVICE{
 			return rows[0]?.total_value ?? 0;
 		}catch(e:Error | any){
 			throw e;
-		};
-	};
-
-	getAllQuoteInfo = async(quoteIds:Array<string>):Promise<Array<QUOTE> | Array<string>> => {
-		try{
-			const results = await this.config.db.query(
-			    `SELECT description, hours, hourly_rate, quote_id
-			    FROM labor
-			    WHERE quote_id = ANY ($1)
-			    `, [quoteIds]
-			);
-			
-			return results.rows || []
-		}catch(err){
-			throw err;
 		};
 	};
 };

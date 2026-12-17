@@ -26,4 +26,22 @@ async function insertCustomers(db:Pool, userId:string, customers:Array<CUSTOMER>
 	}
 };
 
-export{ insertCustomers };
+async function insertCustomer(db:Pool, userId:string, customer:CUSTOMER){
+	try{
+		const { rows } = await db.query(
+			`
+			INSERT INTO customers
+			(user_id, first_name, last_name, phone, email, address)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			RETURNING * 
+			`,[userId, customer.firstName, customer.lastName, customer.phone, customer.email, customer.address]
+		);
+
+		return rows[0].id
+
+	}catch(e:Error | any){
+		throw e;
+	}
+};
+
+export{ insertCustomers, insertCustomer };

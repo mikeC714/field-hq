@@ -7,7 +7,6 @@ import type { EMAIL_SERVICE } from "./email/service.d.ts";
 interface QUOTE_CONFIG extends CONTROLLER_CONFIG{
 	customerService:CUSTOMER_SERVICE;
 	quoteService:QUOTE_SERVICE;
-	emailService:EMAIL_SERVICE;	
 	redis:Redis;
 };
 

@@ -2,6 +2,7 @@ import { catchAsync, crypt } from "../lib/lib.ts";
 import { AppError, AuthError } from "../error/error.ts";
 import type { Request, Response } from "express";
 import type { CUSTOMER } from "../types/customer/customer.d.ts";
+import type { STATUS_FILTER } from "../types/quote/quote.d.ts";
 import type { QUOTE_CONFIG } from "../types/quote/controller.d.ts";
 
 interface CACHED{
@@ -10,6 +11,10 @@ interface CACHED{
 	totalPages:number;
 };
 
+interface QUOTE_PARAMS{
+	quoteId:string;
+} 
+
 export class QuoteController{
 	private config:QUOTE_CONFIG
 
@@ -17,21 +22,27 @@ export class QuoteController{
 		this.config = config;
 	};
 
-	getQuoteInfo = catchAsync(async(req:Request | any, res:Response) => {
+	getQuoteInfo = catchAsync(async(req:Request<QUOTE_PARAMS>, res:Response) => {
 		const userId = req.user;
-		const quoteId = req.params.id;
+		const quoteId = req.params.quoteId;
+		
+		if(!userId) throw new AppError("Invalid user");
+		if(!quoteId) throw new AppError("Failed to provided required contents.");
+
 		const quote = await this.config.quoteService.getQuoteById(quoteId, userId);
 
 		return res.status(200).json({ quote });
 	});
 
 
-    getAllQuotes = catchAsync(async(req:Request<{}, {}, {}, { filter:string, page:string, limit:string }> | any, res:Response) => {
+    getAllQuotes = catchAsync(async(req:Request<{}, {}, {}, { filter:STATUS_FILTER, page:string, limit:string }>, res:Response) => {
 		const userId = req.user;
-		const filter = req.query.filter
+		const filter = req.query.filter || "all";
 		const page  = parseInt(req.query.page)  || 1;
 		const limit = parseInt(req.query.limit) || 15;
 		const offset = (page - 1) * limit;
+
+		if(!userId) throw new AuthError("Invalid user.");
 
 		// check cache
 		let cached = await this.config.redis.get(`${userId}`);
@@ -102,7 +113,7 @@ export class QuoteController{
 		});
 	});
 
-	createQuote = catchAsync(async(req:Request | any, res:Response) =>{
+	createQuote = catchAsync(async(req:Request, res:Response) =>{
 		const userId = req.user;
 		const { customer } = req.body;
 
@@ -115,21 +126,21 @@ export class QuoteController{
 		await this.config.tokenService.storeQuoteToken(quote.id , emailToken);
 
 		return res.status(201).json({
-			success: true,
 			quoteId: quote.id,
 		});
 	});
 
-	deleteQuote = catchAsync(async(req:Request | any, res:Response) => {
+	deleteQuote = catchAsync(async(req:Request<QUOTE_PARAMS>, res:Response) => {
 		const userId = req.user;
-		const { quoteId } = req.body;
+		const quoteId = req.params.quoteId
+		if(!userId) throw new AuthError("Invalid user.");
 
 		await this.config.quoteService.deleteQuote(quoteId, userId);
 
 		return res.sendStatus(200);
 	});
 
-	monthlyQuoteInfo = catchAsync(async(req:Request | any, res:Response) => {
+	monthlyQuoteInfo = catchAsync(async(req:Request, res:Response) => {
 		const user = req.user;
 		if(!user) throw new AuthError("User not found.", 404);
 
@@ -159,8 +170,8 @@ export class QuoteController{
 		const valid:any = this.config.token.verifyEmail(decrypted);
 		if(valid.payload.purpose !== "quote_acceptance") return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
-		const quote = await this.config.quoteService.getQuoteById(valid.payload.quoteId)
-		if(!quote || quote.length === 0) return res.status(400).json({ error:"Failed to find valid quote." });
+		const quote = await this.config.quoteService.getQuoteById(valid.customerId, valid.quoteId)
+		if(!quote) return res.status(400).json({ error:"Failed to find valid quote." });
 
 		return res.sendStatus(200);
 	});
@@ -174,8 +185,8 @@ export class QuoteController{
 		if(valid.payload.purpose !== "quote_acceptance") return res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 
 
-		const quote = await this.config.quoteService.getQuoteById(valid.payload.quoteId)
-		if(!quote || quote.length === 0) return res.status(400).json({ error:"Failed to find valid quote." });
+		const quote = await this.config.quoteService.getQuoteById(valid.customerId, valid.quoteId);
+		if(!quote) return res.status(400).json({ error:"Failed to find valid quote." });
 		if(quote.status === "approved") return res.status(200);
 
 		await this.config.quoteService.changeQuoteStatus(valid.payload.quoteId, "APPROVED");
