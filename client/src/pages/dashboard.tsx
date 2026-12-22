@@ -4,7 +4,7 @@ import { Filter } from "../comps/dashboard/filter.tsx";
 import { Table } from "../comps/dashboard/table.tsx";
 import { useStats } from "../hooks/stats.tsx";
 import { useQuote } from "../hooks/quotes.tsx";
-import { stats } from "../utils/mocks/quotes/quotes.tsx";
+import { stats } from "../utils/mocks/stats.tsx";
 
 
 

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 
-function handleMouseEnter(timeoutRef:any, open:Dispatch<SetStateAction<boolean>>){
+function handleMouseEnter(timeoutRef:{ current:number }, open:Dispatch<SetStateAction<boolean>>){
 	if(timeoutRef.current){
 		clearTimeout(timeoutRef.current);
 	};

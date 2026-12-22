@@ -3,7 +3,9 @@ import { quoteEmailTemplate } from "../public/quoteTemplate.ts";
 import { passwordResetEmailTemplate } from '../public/passwordResetTemplate.ts';
 import { AppError } from "../error/error.ts" 
 import { Resend } from 'resend';
-import type { QUOTE_CONTENT } from "../types/quote.d.ts";
+import type { USER } from "../types/auth/user.d.ts";
+import type { CUSTOMER } from "../types/customer/customer.d.ts";
+import type { QUOTE_QUERY } from "../types/quote/quote.d.ts";
 
 
 
@@ -13,12 +15,12 @@ export class EmailService{
 		this.resend = resend;
 	};
 
-	sendQuote = async(content:QUOTE_CONTENT, expiry:string, link:string) => {
+	sendQuote = async(content:{ quote:QUOTE_QUERY, customer:CUSTOMER, user:USER, expiry:string }, link:string) => {
 		const senderName = `${content.user.firstName} ${content.user.lastName} `;
 		try{
-			if(!Object.entries(content.quote).length) throw new AppError("Failed to provide quote info. Cannot send empty quote.", 400);
+			if(!content.quote) throw new AppError("Failed to provide quote info. Cannot send empty quote.", 400);
 
-			const pdfBuffer:any = await pdf({ ...content, expiry });
+			const pdfBuffer:any = await pdf({ ...content });
 			const { error } = await this.resend.emails.send({
 				from: `${senderName}  <noreply@field-hq.com>`,
 				to: content.customer.email,
@@ -26,7 +28,9 @@ export class EmailService{
 				html: quoteEmailTemplate({ 
 					user:content.user, 
 					customer:content.customer, 
-					link, senderName, expiry 
+					expiry:content.expiry, 
+					link, 
+					senderName, 
 				}),
 				attachments: [
 					{

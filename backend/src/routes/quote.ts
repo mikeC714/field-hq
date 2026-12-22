@@ -5,9 +5,7 @@ import cors from "cors";
 import type { TOKEN } from "../types/auth/token.d.ts";
 import type { TOKEN_SERVICE } from "../types/auth/tokenService.d.ts";
 import type { QUOTE_SERVICE } from "../types/quote/service.d.ts";
-import type { CUSTOMER_SERVICE } from "../types/customer/customer.d.ts";
-
-
+import type { CUSTOMER_SERVICE } from "../types/customer/service.d.ts";
 
 
 export function QuoteRoutes(quoteService:QUOTE_SERVICE, customerService:CUSTOMER_SERVICE, token:TOKEN, tokenService:TOKEN_SERVICE, middleware:any){

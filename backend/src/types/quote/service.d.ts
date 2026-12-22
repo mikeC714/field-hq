@@ -3,7 +3,7 @@ import type { NEW_QUOTE, STATUS_FILTER, FETCH_QUOTES, QUOTE_QUERY } from "./quot
 
 interface QUOTE_SERVICE{
 	getQuotes:(data:FETCH_QUOTES) => Promise<{ quotes:Array<QUOTE_QUERY>, total:number; }>;
-	createQuote:(quote:NEW_QUOTE) => Promise<{ customerId:string, quote:{ id:string, createdAt:string | Date } }>;
+	createQuote:(quote:NEW_QUOTE) => Promise<{ customerId:string, quote:{ id:string, idSlice:string, createdAt:string | Date } }>;
 	changeQuoteStatus:(quoteId:string, status:string) => Promise<void>;
 	deleteQuote:(quoteId:string, userId:string) => Promise<void>;
 	monitorQuotes:(userId:string) => Promise<void>;

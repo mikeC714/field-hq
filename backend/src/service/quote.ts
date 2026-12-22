@@ -130,7 +130,7 @@ export class QuoteService implements QUOTE_SERVICE{
 		};
 	};
 
-	createQuote = async(newQuote:NEW_QUOTE):Promise<{ customerId:string, quote:{ id:string, createdAt:string } }> => {
+	createQuote = async(newQuote:NEW_QUOTE):Promise<{ customerId:string, quote:{ id:string, idSlice:string, createdAt:string } }> => {
 		const { userId, customer, quote, labor, materials } = newQuote;
 		if(!userId) throw new AuthError("User not found", 404);
 		try{
@@ -173,7 +173,8 @@ export class QuoteService implements QUOTE_SERVICE{
 			return{
 				customerId,
 				quote:{ 
-					id:quoteId, 
+					id:quoteId,
+					idSlice:quoteId.slice(-6), 
 					createdAt 
 				}
 			};
@@ -201,6 +202,11 @@ export class QuoteService implements QUOTE_SERVICE{
 			throw err;
 		};
 	};
+
+	// HANDLE THIS WITHIN THE DATABASE
+	// THIS IS NOT NEEDED TO BE A SEPERATE FUNCTION 
+	// POSTGRESQL CAN HANDLE THIS INTERNALLY
+	// DELETE WHEN CONFIGURED WITHIN POSTGRES
 
 	monitorQuotes = async(userId:string):Promise<void> => {
 		if(!userId) throw new AppError("User not found.", 404);

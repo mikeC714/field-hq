@@ -1,7 +1,7 @@
 import { crypt } from "../../lib/lib.ts";
 import { AppError, AuthError } from "../../error/error.ts";
-import type { Response } from "express";
 import type { Pool } from "pg";
+import type { Response } from "express";
 import type { TOKEN } from "../../types/auth/token.d.ts";
 import type { TOKEN_SERVICE } from "../../types/auth/tokenService.d.ts";
 
@@ -40,11 +40,10 @@ export class TokenService implements TOKEN_SERVICE{
 		}catch(e){
 			throw e;
 		};
-
 	};
 
 	storeRefreshToken = async(userId:string, token:string):Promise<string> => {
-		if(!token) throw new AppError("Failed to provide valid token.", 401);
+		if(!token) throw new AuthError("Failed to provide valid token.", 401);
 		if(!userId) throw new AppError("User not found.", 404);
 		try{
 			 await this.db.query(
@@ -61,7 +60,7 @@ export class TokenService implements TOKEN_SERVICE{
 	};
 
 	deleteRefreshToken = async(userId:string, token:string) => {
-		if(!userId) throw new AppError("User not found.", 404);
+		if(!userId) throw new AuthError("User not found.", 404);
 		if(!token) throw new AppError("Failed to provide valid token.", 401);
 		try{
 			await this.db.query( "DELETE FROM tokens WHERE user_id = $1",[userId]);

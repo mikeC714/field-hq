@@ -1,38 +1,48 @@
 @import url("config.css");
 
-	/* --manrope:'Manrope', sans-serif; */
-	/* --montserrat:'Montserrat', italic; */
-
 .nav{
+	position:sticky;
+	height:fit-content;
+	width:50%;
 	display:grid;
-	grid-template-columns:repeat(3, 1fr);
+	grid-template-columns:repeat(2, auto);
+	column-gap:20px;
+}
+
+.navLogo{
+	grid-column:1;
+	width:40%;
+	justify-self:center;
+	align-self:center;
+	color:var(--font-white); 
+	font-family:var(--bai);
+	font-weight:440;
+	font-size:20px;
 }
 
 .navList{
 	grid-column:2;
-	width:40%;
-	justify-self:center;
 	align-self:center;
+	justify-self:center;
 	display:flex;
 	align-items:center;
-	justify-content:space-evenly;
-	color:#F5FEFD;
-	font-family:var(--montserrat);
-	font-size:14px;
-	font-weight:480;
-	padding:1em;
+	gap:4em;
+	width:fit-content;
+	color:var(--font-white);
+	position:relative;
 }
 
 .navListItem{
-	padding:0;
-	margin:0;
-	gap:.4em;
-	padding:8px;
-	font-size:14px;
-	text-align:center;
 	display:flex;
 	justify-content:center;
 	align-items:center;	
+	padding:0;
+	margin:0;
+	gap:.4em;
+	font-family:var(--pop);
+	font-size:16px;
+	font-weight:400;
+	text-align:center;
 	background-color:transparent;
 	transition:background-color 10ms ease-in-out, border-radius 10ms ease-out;
 	position:relative;
@@ -40,53 +50,69 @@
 
 .navListItem:hover{
 	border:none;
-	background-color:rgba(255,255,255,.2);
-	border-radius:14px;
 }
 
 .navListItem:hover .navArrow{
-	transition:transform 600ms ease;
+	transition:transform 300ms ease;
 	transform:rotate(180deg);
 }
 
 .navArrow{
-	transition:transform 600ms ease;
+	transition:transform 300ms ease;
 	transform:rotate(0deg);
 }
 
 .dropDown{
 	position:absolute;
 	top:100%;
+	left:50%;
+	width:fit-content;
+	transform: translateX(-50%);
+	padding:10px;
 	margin-top:1em;
 	display:flex;
-	border:1px solid white;
-	padding-top:20px;
+	justify-content:center;
+	border-radius:10px;
+	background-color: rgba(255, 255, 255, 1);
+	border: 1px solid rgba(100, 116, 139, 0.6);
+	box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .cardContainer{
 	display:flex;
+	flex-wrap:wrap;
 	justify-content:center;
+	gap:12px;
+	width:40em;
 }
-
 
 .navCard{
-	border:1px solid white;
+	height:fit-content;
+	width:fit-content;
+	flex:0 0 calc((100% - 12px) / 2);
+	box-sizing:border-box;
+	padding:2em;
+	border:1px solid rgba(255,255,255,.1);
+	border-radius:8px;
+	background-color:rgba(255,255,255,.2);
+	transition:background-color 200ms ease;
 }
 
+.navCard:hover{
+	background-color:rgba(0,0,0,.1);
+}
 
-.navBtns{
-	grid-column:3;
-	justify-self:center;
-	align-self:center;
+.navCardPara{
+	font-size:12px;
+	font-family:var(--mont)
 }
 
 .loginBtn{
 	border:none;
-	width:fit-content;
-	padding:10px 2em 10px 2em;
-	border-radius:20px;
-	font-family:var(--montserrat);
-	font-size:14px;
-	font-weight:480;
+	background:none;
+	font-family:var(--pop);
+	color:var(--font-white); 
+	font-size:16px;
+	font-weight:400;
 }
 

@@ -7,7 +7,7 @@ type PROPS = {
 export function Header({ logout }:PROPS){
 	return(
 		<div className="header">
-			{ logout }
+			<button onClick={() => logout}></button>
 		</div>
 	)
 }

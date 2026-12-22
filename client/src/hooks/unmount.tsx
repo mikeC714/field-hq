@@ -13,4 +13,4 @@ export function useUnmount(status:boolean, delayTime?:number){
 	},[render, status, delayTime]);
 
 	return render;
-}
+};

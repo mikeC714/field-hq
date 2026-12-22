@@ -30,10 +30,12 @@ interface QUOTE_QUERY{
 	status:STATUS_FILTER;
 	hourlyRate:number;
 	markup:number;
+	subTotal:number;
 	total:number;
+	created_at:string;
 	customer:CUSTOMER;
-	materials:MATERIALS;
-	labor:LABOR;
+	materials:Array<MATERIALS>;
+	labor:Array<LABOR>;
 };
 
 interface NEW_QUOTE{

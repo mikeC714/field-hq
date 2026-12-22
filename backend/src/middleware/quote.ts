@@ -1,9 +1,4 @@
-import { db } from "../config/postgresql.ts";
 import { AuthError } from "../error/error.ts";
-import { QuoteService } from "../service/quote.ts";
-
-const quoteService = new QuoteService(db)
-
 
 // change to cron job
 export async function monitorQuotes(req, res, next){

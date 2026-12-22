@@ -6,7 +6,7 @@ import type { STATUS_FILTER } from "../types/quote/quote.d.ts";
 import type { QUOTE_CONFIG } from "../types/quote/controller.d.ts";
 
 interface CACHED{
-	customerData:object;
+	quotes:object;
 	total:number;
 	totalPages:number;
 };
@@ -53,7 +53,7 @@ export class QuoteController{
 
 			return res.status(200).json({
 				success: true,
-				customer: parsed.customerData,
+				quotes:parsed.quotes,
 				paginated:{
 					total: parsed.total,
 					page,
@@ -73,11 +73,7 @@ export class QuoteController{
 		//no customers just return
 		if(!customers || customers.length === 0){
 			return{
-				customer: {
-					quote:{
-						job:{}		
-					},
-				},
+				quotes:{ },
 				paginated:{
 					total:0,
 					page:1,
@@ -102,7 +98,7 @@ export class QuoteController{
 		return res.status(200).json({
 			success: true,
 			quotes,
-			paginated: {
+			paginated:{
 				total,
 				page,
 				limit,
@@ -120,7 +116,7 @@ export class QuoteController{
 		for(const [_, val] of Object.entries(customer as CUSTOMER)){
 			if(val.length === 0) throw new AppError("Missing Customer Input. Please fill all input fields.", 400);
 		};
-		const { quote , customerId } = await this.config.quoteService.createQuote({ ...req.body, userId });
+		const { quote, customerId } = await this.config.quoteService.createQuote({ ...req.body, userId });
 
 		const emailToken = this.config.token.signEmail({ id:userId, quoteId:quote.id, customerId }, "1d");
 		await this.config.tokenService.storeQuoteToken(quote.id , emailToken);

@@ -1,6 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
 
-
 const limiters = {
 	base: rateLimit({
 		message: { error: "Too many request, please try again later." },

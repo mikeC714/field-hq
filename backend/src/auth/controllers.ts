@@ -19,15 +19,16 @@ export class AuthController{
 
 	signup = catchAsync(async(req:Request,res:Response) => {
 		const { email, firstName, lastName, password } = req.body;
-		if(!firstName || !lastName || !email || !password) throw new AuthError("Missing fields, failed to provide all needed fields. Please try again.", 400);
+		if(Object.entries(req.body).some((value) => value == undefined)) throw new AuthError("Missing fields, failed to provide all needed fields. Please try again.", 400);
 
 		const validEmail = validateEmail(email);
 		if(!validEmail) throw new AuthError("Invalid email please provide a valid domain", 400);
 
 		const safePass = await this.authService.hashPass(password, 4);
 		const newUser = await this.authService.storeNewUser({ ...req.body, password:safePass });
+		if(newUser?.id == undefined) throw new AppError("Failed to create new user.");
 
-		await this.tokenService.genCookies(res, newUser.id!);
+		await this.tokenService.genCookies(res, newUser.id);
 
 		return res.status(201).json({
 			user:{
@@ -40,10 +41,9 @@ export class AuthController{
 
 	login = catchAsync(async(req:Request,res:Response) => {
 		const { email, password } = req.body;
-		if(email.length === 0 || !email) throw new AuthError("Invalid missing fields.", 400);
+		if(email.length === 0 || password.length === 0) throw new AuthError("Invalid missing fields.", 400);
 
 		const user = await this.authService.getUser(email);
-		if(!user || user.password === undefined || user.id === undefined) throw new AuthError("Invalid Credentials");
 
 		const valid = await bcrypt.compare(password, user.password);
 		if(!valid) throw new AuthError("Invalid Credentials");
@@ -62,7 +62,6 @@ export class AuthController{
 	logout = catchAsync(async(req:Request | any,res:Response) => {
 		const userId = req.user;
 		await this.tokenService.deleteRefreshToken(userId, req.cookies.refresh_token);
-
 
 		res.clearCookie("access_token");
 		res.clearCookie("refresh_token");
@@ -109,16 +108,15 @@ export class AuthController{
 
 		return res.status(200);
 	}); 
+	
+	currUser = catchAsync(async(req:Request, res:Response) => {
+		const id = req.user;
+		if(!id) throw new AuthError("Invalid user", 401);
+		const user = await this.authService.getUserById(id);  
 
-};
-
-	export const currUser = catchAsync(async(req,res) => {
-        const id = req.user;
-        if(!id) throw new AppError("Failed to provide user id.", 400);
-        const user = await userService.getUserById(id);  
-        if(!user) throw new AppError("User not found.", 404);		
-        return res.status(200).json({ user });
+		return res.status(200).json({ user });
 	});
+};
 
 
 

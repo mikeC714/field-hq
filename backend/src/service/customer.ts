@@ -1,4 +1,4 @@
-import { AuthError, AppError } from "../error/error.ts";
+import { AuthError } from "../error/error.ts";
 import type { Pool } from "pg";
 import type { CUSTOMER, CUSTOMER_QUERY } from "../types/customer/customer.d.ts";
 import type { CUSTOMER_SERVICE } from "../types/customer/service.d.ts";

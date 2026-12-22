@@ -15,7 +15,7 @@ import { truncate } from "../utils/truncate.ts";
 import { QuoteService } from "../../service/quote.ts";
 import { CustomerService } from "../../service/customer.ts";
 import type { USER_QUERY } from "../../types/auth/user.d.ts";
-import type { QUOTE } from "../../types/quote/quote.d.ts";
+import type { QUOTE_QUERY } from "../../types/quote/quote.d.ts";
 import type { QUOTE_SERVICE } from "../../types/quote/service.d.ts";
 import type { CUSTOMER_SERVICE } from "../../types/customer/service.d.ts";
 
@@ -26,7 +26,7 @@ describe("Quote integration tests", () => {
 	let tokens:any;
 	let mUser:USER_QUERY;
 	let cusIds:Array<string>;
-	let mQuotes:any;
+	let mQuotes:Array<QUOTE_QUERY>;
 	let service:QUOTE_SERVICE;
 	let customerService:CUSTOMER_SERVICE;
 
@@ -90,18 +90,20 @@ describe("Quote integration tests", () => {
 		});
 
 		test("Fetch quote info using id", async() => {
-			const quoteId = mQuotes[0].id;
+			const quoteId = mQuotes[0]?.id;
 			const res = await quoteReq(`api/quote/info/${quoteId}`, "getP", { tokens });
 			assert.strictEqual(res.status, 200);
 
 		});
 		
 		test("Create a new quote", async() => {
-			
+			const res = await quoteReq(`api/quote/create`, "post", { quote, tokens });
+			assert.strictEqual(res.status, 201);
+			assert.strictEqual(Object.entries(res.body).length, 3);
 		});
 
 		test("Delete quote using id", async() => {
-			const quoteId = mQuotes[0].id;
+			const quoteId = mQuotes[0]?.id;
 			const res = await quoteReq(`api/quote/delete/${quoteId}`, "delete", { tokens });
 			assert.strictEqual(res.status, 200);
 		});
@@ -133,7 +135,7 @@ describe("Quote integration tests", () => {
 		});
 
 		test("Fetch quote info using id", async(t) => {
-			const quoteId = mQuotes[0].id;
+			const quoteId = mQuotes[0]?.id;
 
 			await t.test("Fails to provide valid cookies", async() => {
 				const res = await quoteReq(`api/quote/info/${quoteId}`, "get");

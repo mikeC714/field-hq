@@ -53,6 +53,7 @@ export async function build(db:Pool, resend:any){
 	app.use((_req:Request, res:Response) => {
 		res.redirect(302, `${process.env.FRONTEND_URL}/404`);
 	});
+
 	app.use((err:Error | any, _req:Request, res:Response, _next:NextFunction) => {
 		let status = 500;
 		if(err instanceof AppError){

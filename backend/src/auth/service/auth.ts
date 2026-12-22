@@ -25,14 +25,14 @@ export class AuthService implements AUTH_SERVICE{
 		const { firstName, lastName, email, password } = user;
 		if(!firstName || !lastName || !email || !password) throw new AppError("Missing field. Please try again.", 400);
 		try{
-			const results = await this.db.query(
+			const { rows } = await this.db.query(
 			    `INSERT INTO users (first_name, last_name, email, password) 
 			    VALUES ($1, $2, $3, $4) 
 			    RETURNING id, first_name, last_name, email`
 			    , [firstName, lastName, email, password]
 			);
 
-			return results.rows[0]; 
+			return rows[0]; 
 		}catch(err:Error | any){
 			if(err.code === "23505" || err.statusCode === "23505") throw new AuthError("Invalid credentials", 409);
 			throw err;
@@ -42,15 +42,16 @@ export class AuthService implements AUTH_SERVICE{
 	getUser = async(email:string):Promise<USER_QUERY> => {
 		if(!email) throw new AuthError("Invalid credentials.", 401);
 		try{
-			  const results = await this.db.query(
+			const { rows } = await this.db.query(
 				`SELECT id, first_name, last_name, email, password 
 				FROM users WHERE email = $1`
 				, [email]
-			  );
+			);
+			const user = rows[0];
 
-			  if(results.rows[0].length <= 0) throw new AuthError("Invalid Credentials");
+			if(!user || Object.values(user).some((value) => value == undefined)) throw new AuthError("Invalid Credentials");
 
-			  return results.rows[0];
+			return user;
 		  }catch(err){
 			throw err;
 		};
