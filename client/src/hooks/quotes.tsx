@@ -1,14 +1,14 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiFetch, url } from "../lib/lib.tsx";
-import type { QUERY_PROPS } from "../types/quote.d.ts";
+import type { QUOTE, STATUS } from "../types/quote.d.ts";
 
 
 
 export function useQuote(){
 
-	function useFetchQuotes({ statusFilter, searchFilter }:QUERY_PROPS){
+	function useFetchQuotes({ statusFilter, searchFilter }:{ statusFilter:STATUS, searchFilter:string }){
 		const { data, isLoading, isError } = useQuery({
-			queryKey:["stats"],
+			queryKey:["quotes"],
 			queryFn: async() => await apiFetch(`${url}/quote?status=${statusFilter}&search=${searchFilter}`),
 
 			//change this
@@ -25,9 +25,22 @@ export function useQuote(){
 		}
 	};
 
+	function useFetchQuote({ quoteId }:{ quoteId:string }){
+		const { data, isLoading, isError } = useQuery({
+			queryKey:["quote"],
+			queryFn: async() => await apiFetch(`${url}/quote/${quoteId}`),
+		});
+
+		return{
+			quote:data,
+			quoteLoading:isLoading,
+			quoteError:isError
+		}
+	};
+
 	function useCreateQuote(){
 		const { mutate, isPending, isError } = useMutation({
-			mutationFn: async(quote:any) => await apiFetch(`${url}/quote/create`, "POST", quote)
+			mutationFn: async(quote:QUOTE) => await apiFetch(`${url}/quote/create`, "POST", quote)
 		});
 		return{
 			create:mutate,
@@ -38,7 +51,7 @@ export function useQuote(){
 
 	function useSendQuote(){
 		const { mutate, isPending, isError } = useMutation({
-			mutationFn: async(quote:any) => await apiFetch(`${url}/quote/send`, "POST", quote), 
+			mutationFn: async(quote:QUOTE) => await apiFetch(`${url}/quote/send`, "POST", quote), 
 		})
 		return {
 			send:mutate,
@@ -61,6 +74,7 @@ export function useQuote(){
 
 	return{
 		useFetchQuotes,
+		useFetchQuote,
 		useSendQuote,
 		useDeleteQuote,
 		useCreateQuote
