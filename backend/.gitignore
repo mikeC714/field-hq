@@ -1,8 +1,7 @@
 node_modules
-package-lock.json
-package.json
 .env
-
-
-/generated/prisma
 .DS_Store
+
+package-lock.json
+
+src/lib/
