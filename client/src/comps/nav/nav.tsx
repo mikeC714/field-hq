@@ -50,10 +50,9 @@ export function Nav({ hovered, showDrop, setShow, openAuth }:NAVBAR){
 						</ACTIVE_WRAPPER>
 					</DropDown>
 				)}
-				<li className="navListItem">
-					<button className="loginBtn" onClick={() => openAuth(true)}>Login</button>
-				</li>
+				<li className="navListItem">Pricing</li>
 			</ul>
+			<button className="loginBtn" onClick={() => openAuth(true)}>Login</button>
 		</div>
 	)
 }

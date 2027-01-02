@@ -1,23 +1,20 @@
 @import url("config.css");
 
 .nav{
-	position:sticky;
+	padding-left:20px;
+	padding-right:20px;
+	width:60%;
 	height:fit-content;
-	width:50%;
-	display:grid;
-	grid-template-columns:repeat(2, auto);
-	column-gap:20px;
+	display:flex;
+	justify-content:space-between;
+	align-items:center;
 }
 
 .navLogo{
-	grid-column:1;
-	width:40%;
-	justify-self:center;
-	align-self:center;
-	color:var(--font-white); 
+	color:var(--font-black); 
 	font-family:var(--bai);
 	font-weight:440;
-	font-size:20px;
+	font-size:22px;
 }
 
 .navList{
@@ -28,7 +25,7 @@
 	align-items:center;
 	gap:4em;
 	width:fit-content;
-	color:var(--font-white);
+	color:var(--font-black); 
 	position:relative;
 }
 
@@ -36,20 +33,22 @@
 	display:flex;
 	justify-content:center;
 	align-items:center;	
-	padding:0;
+	padding:6px 6px 6px 6px;
 	margin:0;
 	gap:.4em;
-	font-family:var(--pop);
-	font-size:16px;
-	font-weight:400;
+	font-family:var(--mont);
+	font-size:14px;
+	font-weight:480;
 	text-align:center;
 	background-color:transparent;
-	transition:background-color 10ms ease-in-out, border-radius 10ms ease-out;
 	position:relative;
+	border:none;
+	border-radius:8px;
+	transition:background-color 10ms ease-in-out;
 }
 
 .navListItem:hover{
-	border:none;
+	background:rgba(0,0,0,.1)
 }
 
 .navListItem:hover .navArrow{
@@ -109,10 +108,22 @@
 
 .loginBtn{
 	border:none;
-	background:none;
+	border-radius:8px;
+	background:black;
+	padding:4px 14px 4px 14px;
 	font-family:var(--pop);
-	color:var(--font-white); 
-	font-size:16px;
-	font-weight:400;
+	font-size:14px;
+	font-weight:480;
+	color:var(--font-white);
+	transition:background-color 40ms ease;
 }
+
+.loginBtn:hover{
+	opacity:.9	
+}
+
+
+
+
+
 

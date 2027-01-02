@@ -1,9 +1,9 @@
 import { useState, memo } from "react";
 import { Nav } from "../comps/nav/nav.tsx";
 import { Auth } from "./auth.tsx";
+import { Hero } from "../comps/display/hero.tsx";
+import { Body } from "../comps/display/body.tsx";
 import { useUnmount } from "../hooks/unmount.tsx";
-
-
 
 
 export function Display(){
@@ -24,6 +24,10 @@ export function Display(){
 					openAuth={setOpenAuth} 
 				/>
 			</header>
+			<main className="displayMain">
+				<Hero />
+				<Body />
+			</main>
 		</div>
 	)
 };
